@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Pact Verification Failures</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 900px; margin: auto; }
+    .card { border: 1px solid #ddd; padding: 15px; margin-bottom: 12px; border-radius: 8px; }
+    .mismatch { margin-left: 16px; background:#f9f9f9; padding:8px; border-radius:6px; }
+    .bad { color: #c62828; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Verification Failures</h1>
+  <div id="results">Loading...</div>
+
+<script>
+async function load() {
+  const res = await fetch('/verification-results/failed');
+  const arr = await res.json();
+  const root = document.getElementById('results');
+  root.innerHTML = '';
+  if (arr.length === 0) { root.innerHTML = '<p>No failures</p>'; return; }
+  arr.forEach(r => {
+    const json = JSON.parse(r.resultJson || '{}');
+    const card = document.createElement('div'); card.className='card';
+    card.innerHTML = `<h2>${json.consumerName || r.consumer} → ${json.providerName || r.provider}</h2>
+      <p><strong>Provider Version:</strong> ${r.providerVersion || json.providerApplicationVersion}</p>
+      <p><strong>Pact Version:</strong> ${r.pactVersion}</p>
+      <p><strong>Status:</strong> <span class="bad">FAILED</span></p>
+      <h4>Interactions</h4>`;
+    (json.interactionResults || []).forEach(ir => {
+      const div = document.createElement('div'); div.className='mismatch';
+      div.innerHTML = `<p><strong>${ir.description}</strong></p>` +
+        (ir.mismatches || []).map(m => `<p><strong>Path:</strong> ${m.path}</p><p><strong>Expected:</strong> ${m.expected}</p><p><strong>Actual:</strong> ${m.actual}</p><hr/>`).join('');
+      card.appendChild(div);
+    });
+    root.appendChild(card);
+  });
+}
+load();
+</script>
+</body>
+</html>
